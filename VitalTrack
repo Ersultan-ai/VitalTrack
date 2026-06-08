@@ -1,0 +1,474 @@
+import { useState, useEffect } from "react";
+
+const SCREENS = { ONBOARDING: "onboarding", HOME: "home", STATS: "stats", AI: "ai", HABITS: "habits", NOTES: "notes" };
+
+const MOODS = [
+  { emoji: "😫", label: "Ужасно", value: 1 },
+  { emoji: "😔", label: "Плохо", value: 2 },
+  { emoji: "😐", label: "Нормально", value: 3 },
+  { emoji: "😊", label: "Хорошо", value: 4 },
+  { emoji: "🤩", label: "Отлично", value: 5 },
+];
+
+const GOALS = ["Похудеть", "Набрать массу", "Улучшить сон", "Просто быть здоровее"];
+const ACTIVITY_TYPES = ["Бег", "Тренажёрный зал", "Йога", "Плавание", "Велосипед", "Прогулка", "Другое"];
+
+const BADGES = [
+  { id: "water7", icon: "💧", title: "Водный марафон", desc: "7 дней выполнял норму воды", condition: (d) => d.filter(x => x.water >= 8).length >= 7 },
+  { id: "sleep7", icon: "🌙", title: "Соня", desc: "7 дней хорошего сна", condition: (d) => d.filter(x => x.sleep >= 7).length >= 7 },
+  { id: "streak5", icon: "🔥", title: "На огне", desc: "5 дней подряд без пропусков", condition: (d) => d.length >= 5 },
+  { id: "active3", icon: "💪", title: "Спортсмен", desc: "3 тренировки за неделю", condition: (d) => d.filter(x => x.activity).length >= 3 },
+  { id: "mood5", icon: "⭐", title: "Счастливчик", desc: "5 дней отличного настроения", condition: (d) => d.filter(x => x.mood >= 4).length >= 5 },
+];
+
+function Slider({ value, onChange, min = 1, max = 10, color = "#00ff88" }) {
+  return (
+    <div style={{ padding: "8px 0" }}>
+      <div style={{ position: "relative", height: 6, background: "#1a1a2e", borderRadius: 3 }}>
+        <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${((value - min) / (max - min)) * 100}%`, background: color, borderRadius: 3, transition: "width 0.2s" }} />
+        <input type="range" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))}
+          style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, cursor: "pointer", height: "100%" }} />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: 11, color: "#555" }}>
+        <span>{min}</span><span style={{ color, fontWeight: 700, fontSize: 14 }}>{value}</span><span>{max}</span>
+      </div>
+    </div>
+  );
+}
+
+function Card({ children, style = {} }) {
+  return (
+    <div style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 16, padding: 20, ...style }}>
+      {children}
+    </div>
+  );
+}
+
+function Onboarding({ onDone }) {
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [goal, setGoal] = useState("");
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#080810", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "'DM Sans', sans-serif" }}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Clash+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+      <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse 80% 60% at 50% -20%, rgba(0,255,136,0.15) 0%, transparent 70%)", pointerEvents: "none" }} />
+
+      <div style={{ width: "100%", maxWidth: 400, position: "relative", zIndex: 1 }}>
+        {step === 0 && (
+          <div style={{ textAlign: "center", animation: "fadeUp 0.5s ease" }}>
+            <div style={{ fontSize: 64, marginBottom: 16 }}>🌿</div>
+            <h1 style={{ fontFamily: "'Clash Display', sans-serif", fontSize: 36, color: "#fff", margin: "0 0 12px", letterSpacing: -1 }}>VitalTrack</h1>
+            <p style={{ color: "#666", fontSize: 16, margin: "0 0 40px", lineHeight: 1.6 }}>Твой личный дневник здоровья с AI-анализом</p>
+            <button onClick={() => setStep(1)} style={{ background: "#00ff88", color: "#000", border: "none", borderRadius: 50, padding: "16px 40px", fontSize: 16, fontWeight: 700, cursor: "pointer", width: "100%" }}>
+              Начать →
+            </button>
+          </div>
+        )}
+        {step === 1 && (
+          <div style={{ animation: "fadeUp 0.5s ease" }}>
+            <h2 style={{ fontFamily: "'Clash Display', sans-serif", color: "#fff", fontSize: 28, marginBottom: 8 }}>Как тебя зовут?</h2>
+            <p style={{ color: "#555", marginBottom: 24 }}>И сколько тебе лет?</p>
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Имя" style={{ width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "14px 16px", color: "#fff", fontSize: 16, marginBottom: 12, boxSizing: "border-box", outline: "none" }} />
+            <input value={age} onChange={e => setAge(e.target.value)} placeholder="Возраст" type="number" style={{ width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "14px 16px", color: "#fff", fontSize: 16, marginBottom: 24, boxSizing: "border-box", outline: "none" }} />
+            <button onClick={() => name && setStep(2)} style={{ background: name ? "#00ff88" : "#222", color: name ? "#000" : "#555", border: "none", borderRadius: 50, padding: "16px 40px", fontSize: 16, fontWeight: 700, cursor: "pointer", width: "100%", transition: "all 0.3s" }}>
+              Далее →
+            </button>
+          </div>
+        )}
+        {step === 2 && (
+          <div style={{ animation: "fadeUp 0.5s ease" }}>
+            <h2 style={{ fontFamily: "'Clash Display', sans-serif", color: "#fff", fontSize: 28, marginBottom: 8 }}>Твоя цель</h2>
+            <p style={{ color: "#555", marginBottom: 24 }}>Выбери то, что тебе важнее всего</p>
+            {GOALS.map(g => (
+              <div key={g} onClick={() => setGoal(g)} style={{ padding: "16px 20px", borderRadius: 12, marginBottom: 12, cursor: "pointer", border: `1px solid ${goal === g ? "#00ff88" : "rgba(255,255,255,0.1)"}`, background: goal === g ? "rgba(0,255,136,0.1)" : "rgba(255,255,255,0.04)", color: goal === g ? "#00ff88" : "#aaa", fontWeight: goal === g ? 700 : 400, transition: "all 0.2s" }}>
+                {g}
+              </div>
+            ))}
+            <button onClick={() => goal && onDone({ name, age, goal })} style={{ background: goal ? "#00ff88" : "#222", color: goal ? "#000" : "#555", border: "none", borderRadius: 50, padding: "16px 40px", fontSize: 16, fontWeight: 700, cursor: "pointer", width: "100%", marginTop: 12, transition: "all 0.3s" }}>
+              Поехали! 🚀
+            </button>
+          </div>
+        )}
+      </div>
+      <style>{`@keyframes fadeUp { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }`}</style>
+    </div>
+  );
+}
+
+function CheckIn({ user, onSave, todayData }) {
+  const [sleep, setSleep] = useState(todayData?.sleep || 7);
+  const [energy, setEnergy] = useState(todayData?.energy || 5);
+  const [mood, setMood] = useState(todayData?.mood || 3);
+  const [water, setWater] = useState(todayData?.water || 0);
+  const [activity, setActivity] = useState(todayData?.activity || "");
+  const [done, setDone] = useState(!!todayData);
+
+  const handleSave = () => {
+    onSave({ sleep, energy, mood, water, activity, date: new Date().toDateString() });
+    setDone(true);
+  };
+
+  if (done) return (
+    <Card style={{ textAlign: "center", padding: "32px 20px" }}>
+      <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
+      <div style={{ color: "#00ff88", fontWeight: 700, fontSize: 18 }}>Чекин выполнен!</div>
+      <div style={{ color: "#555", fontSize: 13, marginTop: 4 }}>Увидимся завтра</div>
+    </Card>
+  );
+
+  return (
+    <Card>
+      <div style={{ color: "#fff", fontWeight: 700, fontSize: 18, marginBottom: 20 }}>Как дела, {user.name}? 👋</div>
+
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ color: "#888", fontSize: 13, marginBottom: 8 }}>🌙 Сон (часов)</div>
+        <Slider value={sleep} onChange={setSleep} min={1} max={12} color="#7c6af7" />
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ color: "#888", fontSize: 13, marginBottom: 8 }}>⚡ Уровень энергии</div>
+        <Slider value={energy} onChange={setEnergy} min={1} max={10} color="#ff6b35" />
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ color: "#888", fontSize: 13, marginBottom: 12 }}>😊 Настроение</div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          {MOODS.map(m => (
+            <div key={m.value} onClick={() => setMood(m.value)} style={{ textAlign: "center", cursor: "pointer", padding: "8px 4px", borderRadius: 10, border: `1px solid ${mood === m.value ? "#00ff88" : "transparent"}`, background: mood === m.value ? "rgba(0,255,136,0.1)" : "transparent", transition: "all 0.2s", flex: 1, margin: "0 2px" }}>
+              <div style={{ fontSize: 22 }}>{m.emoji}</div>
+              <div style={{ fontSize: 9, color: mood === m.value ? "#00ff88" : "#555", marginTop: 2 }}>{m.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ color: "#888", fontSize: 13, marginBottom: 10 }}>💧 Вода (стаканы)</div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {[...Array(10)].map((_, i) => (
+            <div key={i} onClick={() => setWater(water === i + 1 ? i : i + 1)} style={{ width: 32, height: 32, borderRadius: 8, background: i < water ? "#00aaff" : "rgba(255,255,255,0.06)", border: `1px solid ${i < water ? "#00aaff" : "rgba(255,255,255,0.1)"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, cursor: "pointer", transition: "all 0.15s" }}>
+              {i < water ? "💧" : "○"}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ color: "#888", fontSize: 13, marginBottom: 10 }}>🏃 Активность</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {["Нет", ...ACTIVITY_TYPES].map(a => (
+            <div key={a} onClick={() => setActivity(a === "Нет" ? "" : a)} style={{ padding: "6px 12px", borderRadius: 50, fontSize: 12, cursor: "pointer", border: `1px solid ${(a === "Нет" && !activity) || activity === a ? "#00ff88" : "rgba(255,255,255,0.1)"}`, background: (a === "Нет" && !activity) || activity === a ? "rgba(0,255,136,0.1)" : "rgba(255,255,255,0.04)", color: (a === "Нет" && !activity) || activity === a ? "#00ff88" : "#888", transition: "all 0.2s" }}>
+              {a}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <button onClick={handleSave} style={{ width: "100%", background: "#00ff88", color: "#000", border: "none", borderRadius: 50, padding: "15px", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
+        Сохранить чекин
+      </button>
+    </Card>
+  );
+}
+
+function Stats({ data }) {
+  if (data.length === 0) return (
+    <Card style={{ textAlign: "center", padding: 40 }}>
+      <div style={{ fontSize: 40, marginBottom: 12 }}>📊</div>
+      <div style={{ color: "#555" }}>Пока нет данных. Заполни первый чекин!</div>
+    </Card>
+  );
+
+  const last7 = data.slice(-7);
+  const avg = (arr, key) => (arr.reduce((s, x) => s + (x[key] || 0), 0) / arr.length).toFixed(1);
+
+  const metrics = [
+    { label: "Сон", key: "sleep", color: "#7c6af7", unit: "ч", max: 12, icon: "🌙" },
+    { label: "Энергия", key: "energy", color: "#ff6b35", unit: "/10", max: 10, icon: "⚡" },
+    { label: "Вода", key: "water", color: "#00aaff", unit: "ст", max: 10, icon: "💧" },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+        {metrics.map(m => (
+          <Card key={m.key} style={{ textAlign: "center", padding: "16px 8px" }}>
+            <div style={{ fontSize: 24 }}>{m.icon}</div>
+            <div style={{ color: m.color, fontSize: 22, fontWeight: 700, marginTop: 4 }}>{avg(last7, m.key)}</div>
+            <div style={{ color: "#555", fontSize: 11, marginTop: 2 }}>{m.label} {m.unit}</div>
+            <div style={{ color: "#333", fontSize: 9, marginTop: 2 }}>7 дней</div>
+          </Card>
+        ))}
+      </div>
+
+      <Card>
+        <div style={{ color: "#aaa", fontSize: 14, fontWeight: 600, marginBottom: 16 }}>📈 Настроение за 7 дней</div>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 80 }}>
+          {last7.map((d, i) => {
+            const moodObj = MOODS.find(m => m.value === d.mood) || MOODS[2];
+            const h = (d.mood / 5) * 70;
+            return (
+              <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                <div style={{ width: "100%", height: h, background: "linear-gradient(180deg, #00ff88, #00aa55)", borderRadius: "4px 4px 0 0", minHeight: 8 }} />
+                <div style={{ fontSize: 14 }}>{moodObj.emoji}</div>
+                <div style={{ fontSize: 9, color: "#444" }}>{d.date?.split(" ")[0]}</div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card>
+        <div style={{ color: "#aaa", fontSize: 14, fontWeight: 600, marginBottom: 12 }}>🏃 Активность</div>
+        {last7.filter(d => d.activity).length === 0 ? (
+          <div style={{ color: "#444", fontSize: 13 }}>Активности пока нет</div>
+        ) : (
+          last7.filter(d => d.activity).map((d, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+              <span style={{ color: "#00ff88", fontSize: 13 }}>💪 {d.activity}</span>
+              <span style={{ color: "#444", fontSize: 12 }}>{d.date}</span>
+            </div>
+          ))
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function AIInsight({ data, user }) {
+  const [insight, setInsight] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const getInsight = async () => {
+    if (data.length < 1) return;
+    setLoading(true);
+    setInsight("");
+    try {
+      const summary = data.slice(-7).map(d =>
+        `Дата: ${d.date}, Сон: ${d.sleep}ч, Энергия: ${d.energy}/10, Настроение: ${d.mood}/5, Вода: ${d.water} стаканов, Активность: ${d.activity || "нет"}`
+      ).join("\n");
+
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: `Ты персональный AI-тренер по здоровью для ${user.name} (возраст: ${user.age || "неизвестен"}, цель: ${user.goal}). Анализируй данные и давай конкретные, персональные инсайты на русском языке. Будь дружелюбным, мотивирующим. Замечай паттерны, делай конкретные выводы. Отвечай коротко — 3-4 абзаца максимум.`,
+          messages: [{ role: "user", content: `Вот мои данные за последние дни:\n${summary}\n\nДай персональный анализ и советы.` }]
+        })
+      });
+      const d = await res.json();
+      const text = d.content?.map(b => b.text || "").join("") || "Не удалось получить анализ.";
+      setInsight(text);
+    } catch {
+      setInsight("Ошибка подключения к AI. Попробуй позже.");
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Card style={{ textAlign: "center", padding: "32px 20px" }}>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>🤖</div>
+        <div style={{ color: "#fff", fontWeight: 700, fontSize: 18, marginBottom: 8 }}>AI-советник</div>
+        <div style={{ color: "#555", fontSize: 14, marginBottom: 24 }}>Анализирую твои данные и даю персональные инсайты</div>
+        <button onClick={getInsight} disabled={loading || data.length === 0} style={{ background: data.length > 0 ? "#00ff88" : "#222", color: data.length > 0 ? "#000" : "#555", border: "none", borderRadius: 50, padding: "14px 32px", fontSize: 15, fontWeight: 700, cursor: data.length > 0 ? "pointer" : "not-allowed", width: "100%" }}>
+          {loading ? "Анализирую..." : data.length === 0 ? "Нужны данные чекинов" : "Получить анализ ✨"}
+        </button>
+      </Card>
+
+      {loading && (
+        <Card style={{ textAlign: "center", padding: 32 }}>
+          <div style={{ color: "#00ff88", fontSize: 14 }}>⚡ Анализирую твои данные...</div>
+          <div style={{ marginTop: 12, display: "flex", justifyContent: "center", gap: 6 }}>
+            {[0, 1, 2].map(i => <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: "#00ff88", animation: `pulse 1s ${i * 0.3}s infinite` }} />)}
+          </div>
+        </Card>
+      )}
+
+      {insight && (
+        <Card>
+          <div style={{ color: "#00ff88", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>💡 Персональный анализ</div>
+          <div style={{ color: "#ccc", fontSize: 14, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{insight}</div>
+        </Card>
+      )}
+      <style>{`@keyframes pulse { 0%,100%{opacity:0.3} 50%{opacity:1} }`}</style>
+    </div>
+  );
+}
+
+function Habits({ data }) {
+  const goals = [
+    { icon: "💧", label: "8 стаканов воды", check: d => d.water >= 8 },
+    { icon: "🌙", label: "7+ часов сна", check: d => d.sleep >= 7 },
+    { icon: "💪", label: "Физическая активность", check: d => !!d.activity },
+    { icon: "⚡", label: "Энергия 7+", check: d => d.energy >= 7 },
+  ];
+
+  const earned = BADGES.filter(b => b.condition(data));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Card>
+        <div style={{ color: "#aaa", fontSize: 14, fontWeight: 600, marginBottom: 16 }}>🎯 Цели на каждый день</div>
+        {goals.map((g, i) => {
+          const last7 = data.slice(-7);
+          const done = last7.filter(g.check).length;
+          const pct = Math.round((done / Math.max(last7.length, 1)) * 100);
+          return (
+            <div key={i} style={{ marginBottom: 16 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                <span style={{ color: "#ccc", fontSize: 13 }}>{g.icon} {g.label}</span>
+                <span style={{ color: pct >= 70 ? "#00ff88" : "#ff6b35", fontSize: 12, fontWeight: 600 }}>{done}/{last7.length} дней</span>
+              </div>
+              <div style={{ height: 6, background: "#1a1a2e", borderRadius: 3 }}>
+                <div style={{ height: "100%", width: `${pct}%`, background: pct >= 70 ? "#00ff88" : "#ff6b35", borderRadius: 3, transition: "width 0.5s" }} />
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+
+      <Card>
+        <div style={{ color: "#aaa", fontSize: 14, fontWeight: 600, marginBottom: 16 }}>🏆 Достижения</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          {BADGES.map(b => {
+            const earned = b.condition(data);
+            return (
+              <div key={b.id} style={{ padding: "14px 10px", borderRadius: 12, border: `1px solid ${earned ? "#00ff88" : "rgba(255,255,255,0.06)"}`, background: earned ? "rgba(0,255,136,0.08)" : "rgba(255,255,255,0.02)", textAlign: "center", opacity: earned ? 1 : 0.4 }}>
+                <div style={{ fontSize: 28 }}>{b.icon}</div>
+                <div style={{ color: earned ? "#00ff88" : "#555", fontSize: 11, fontWeight: 700, marginTop: 4 }}>{b.title}</div>
+                <div style={{ color: "#444", fontSize: 10, marginTop: 2 }}>{b.desc}</div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Notes({ notes, onAdd }) {
+  const [text, setText] = useState("");
+
+  const add = () => {
+    if (!text.trim()) return;
+    onAdd({ text, date: new Date().toLocaleDateString("ru-RU") });
+    setText("");
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Card>
+        <div style={{ color: "#aaa", fontSize: 13, marginBottom: 10 }}>Как прошёл день? Пара строк...</div>
+        <textarea value={text} onChange={e => setText(e.target.value)} placeholder="Сегодня я почувствовал..." rows={3} style={{ width: "100%", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: 12, color: "#fff", fontSize: 14, resize: "none", outline: "none", boxSizing: "border-box", fontFamily: "inherit" }} />
+        <button onClick={add} style={{ background: "#00ff88", color: "#000", border: "none", borderRadius: 50, padding: "12px 24px", fontSize: 14, fontWeight: 700, cursor: "pointer", marginTop: 10, width: "100%" }}>
+          Сохранить запись
+        </button>
+      </Card>
+
+      {notes.length === 0 ? (
+        <Card style={{ textAlign: "center", padding: 32 }}>
+          <div style={{ fontSize: 36 }}>📝</div>
+          <div style={{ color: "#444", marginTop: 8, fontSize: 13 }}>Пока нет записей</div>
+        </Card>
+      ) : (
+        notes.slice().reverse().map((n, i) => (
+          <Card key={i} style={{ padding: "14px 16px" }}>
+            <div style={{ color: "#444", fontSize: 11, marginBottom: 6 }}>{n.date}</div>
+            <div style={{ color: "#ccc", fontSize: 14, lineHeight: 1.6 }}>{n.text}</div>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}
+
+const NAV = [
+  { id: SCREENS.HOME, icon: "🏠", label: "Главная" },
+  { id: SCREENS.STATS, icon: "📊", label: "Статистика" },
+  { id: SCREENS.AI, icon: "🤖", label: "AI" },
+  { id: SCREENS.HABITS, icon: "🎯", label: "Цели" },
+  { id: SCREENS.NOTES, icon: "📝", label: "Дневник" },
+];
+
+export default function App() {
+  const [screen, setScreen] = useState(SCREENS.ONBOARDING);
+  const [user, setUser] = useState(null);
+  const [checkins, setCheckins] = useState([]);
+  const [notes, setNotes] = useState([]);
+  const [activeTab, setActiveTab] = useState(SCREENS.HOME);
+
+  const today = new Date().toDateString();
+  const todayData = checkins.find(c => c.date === today);
+
+  const handleOnboard = (u) => { setUser(u); setScreen(SCREENS.MAIN); };
+  const handleCheckin = (data) => setCheckins(prev => [...prev.filter(c => c.date !== today), data]);
+  const handleNote = (note) => setNotes(prev => [...prev, note]);
+
+  const streak = (() => {
+    let s = 0;
+    const dates = checkins.map(c => c.date).reverse();
+    const now = new Date();
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(now); d.setDate(now.getDate() - i);
+      if (dates.includes(d.toDateString())) s++; else break;
+    }
+    return s;
+  })();
+
+  if (screen === SCREENS.ONBOARDING) return <Onboarding onDone={handleOnboard} />;
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#080810", fontFamily: "'DM Sans', sans-serif", color: "#fff" }}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Clash+Display:wght@600;700&display=swap" rel="stylesheet" />
+      <div style={{ position: "fixed", inset: 0, background: "radial-gradient(ellipse 60% 40% at 50% 0%, rgba(0,255,136,0.08) 0%, transparent 60%)", pointerEvents: "none" }} />
+
+      {/* Header */}
+      <div style={{ padding: "20px 20px 0", position: "relative", zIndex: 1 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ fontFamily: "'Clash Display', sans-serif", fontSize: 22, color: "#fff" }}>VitalTrack</div>
+            <div style={{ color: "#555", fontSize: 12 }}>Привет, {user?.name} 👋</div>
+          </div>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            {streak > 0 && (
+              <div style={{ background: "rgba(255,107,53,0.15)", border: "1px solid rgba(255,107,53,0.3)", borderRadius: 50, padding: "6px 14px", fontSize: 13, color: "#ff6b35" }}>
+                🔥 {streak} дн
+              </div>
+            )}
+            <div style={{ width: 36, height: 36, borderRadius: "50%", background: "linear-gradient(135deg, #00ff88, #00aaff)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>
+              {user?.name?.[0]?.toUpperCase()}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div style={{ padding: "20px 20px 100px", position: "relative", zIndex: 1 }}>
+        {activeTab === SCREENS.HOME && <CheckIn user={user} onSave={handleCheckin} todayData={todayData} />}
+        {activeTab === SCREENS.STATS && <Stats data={checkins} />}
+        {activeTab === SCREENS.AI && <AIInsight data={checkins} user={user} />}
+        {activeTab === SCREENS.HABITS && <Habits data={checkins} />}
+        {activeTab === SCREENS.NOTES && <Notes notes={notes} onAdd={handleNote} />}
+      </div>
+
+      {/* Bottom Nav */}
+      <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "rgba(8,8,16,0.95)", backdropFilter: "blur(20px)", borderTop: "1px solid rgba(255,255,255,0.06)", padding: "10px 0 20px", zIndex: 100 }}>
+        <div style={{ display: "flex", justifyContent: "space-around" }}>
+          {NAV.map(n => (
+            <button key={n.id} onClick={() => setActiveTab(n.id)} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, padding: "6px 12px", borderRadius: 12, transition: "all 0.2s" }}>
+              <div style={{ fontSize: 20, filter: activeTab === n.id ? "none" : "grayscale(1) opacity(0.4)" }}>{n.icon}</div>
+              <div style={{ fontSize: 10, color: activeTab === n.id ? "#00ff88" : "#444", fontWeight: activeTab === n.id ? 700 : 400 }}>{n.label}</div>
+              {activeTab === n.id && <div style={{ width: 4, height: 4, borderRadius: "50%", background: "#00ff88" }} />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
